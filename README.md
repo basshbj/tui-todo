@@ -9,12 +9,18 @@ doesn't use a database, network service, or AI to select tasks.
 Install **Go 1.26 or later**. Use a terminal and font with Japanese glyph
 coverage for the Japanese sample tasks.
 
-PowerShell:
+Windows (PowerShell), from the project root:
 
 ```powershell
-go build -o taskflow.exe ./cmd/taskflow
-.\taskflow.exe --file .\examples\tasks.yaml
+$bin = Join-Path $env:USERPROFILE '.local\bin'
+New-Item -ItemType Directory -Force -Path $bin | Out-Null
+go build -o (Join-Path $bin 'taskflow.exe') .\cmd\taskflow
 ```
+
+To run `taskflow` from any directory, open **Edit environment variables for
+your account** and add `%USERPROFILE%\.local\bin` to your user **Path**.
+Open a new terminal and run `taskflow --help` to verify. From the project
+root, try the demo with `taskflow --file .\examples\tasks.yaml`.
 
 macOS or Linux:
 
