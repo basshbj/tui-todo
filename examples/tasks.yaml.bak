@@ -1,0 +1,205 @@
+# Fictional demo data. Dates are fixed around 2026-11-26.
+
+version: 1
+tasks:
+  - id: T-0001
+    title: Review the workshop brief
+    category: customer
+    account: Juniper Lab
+    status: next
+    priority: high
+    due: "2026-11-25"
+    scheduled: null
+    follow_up: null
+    tags: [workshop, review]
+    notes: |
+      Agree on the scope and confirm who will lead the breakout.
+      Bring the sample slides to the planning call.
+    sources: [notes/workshop.md]
+    subtasks:
+      - title: Read the draft agenda
+        completed: true
+      - title: Confirm the breakout lead
+        completed: false
+  - id: T-0002
+    title: さくら研究所のデモ環境を確認する
+    category: customer
+    account: さくら研究所
+    status: scheduled
+    priority: high
+    due: "2026-12-01"
+    scheduled: "2026-11-26"
+    tags: [workshop, 日本語]
+    notes: |
+      デモ環境にログインできることを確認する。
+      質問があれば、会議の前にまとめておく。
+    subtasks:
+      - title: サンプルデータを読み込む
+        completed: false
+  - id: T-0003
+    title: Audit access for the fictional demo tenant
+    category: security
+    status: done
+    priority: high
+    due: "2026-11-26"
+    tags: [audit, demo]
+  - id: T-0004
+    title: Ask for a decision on the revised agenda
+    category: customer
+    account: Juniper Lab
+    status: waiting
+    priority: medium
+    follow_up: "2026-11-24"
+    tags: [workshop, follow-up]
+    sources: [notes/workshop.md]
+  - id: T-0005
+    title: Finish the November retrospective
+    category: internal
+    status: scheduled
+    priority: medium
+    scheduled: "2026-11-23"
+    tags: [planning]
+  - id: T-0006
+    title: 日本語の用語集を直す
+    category: learning
+    status: next
+    priority: low
+    tags: [日本語, writing]
+  - id: T-0007
+    title: Capture ideas from the prototype walk-through
+    category: internal
+    status: inbox
+    priority: none
+    tags: [demo]
+  - id: T-0008
+    title: Sketch an onboarding checklist
+    category: customer
+    account: Blue Kite Studio
+    status: next
+    priority: medium
+    due: "2026-11-30"
+    tags: [onboarding, writing]
+  - id: T-0009
+    title: Confirm the optional office hours slot
+    category: customer
+    account: Blue Kite Studio
+    status: waiting
+    priority: none
+    follow_up: null
+    tags: [onboarding]
+  - id: T-0010
+    title: Replace the batteries in the label maker
+    category: personal
+    status: inbox
+    priority: low
+  - id: T-0011
+    title: Check the spare adapter inventory
+    category: other
+    status: next
+    priority: none
+    due: "2026-12-03"
+    tags: [planning]
+  - id: T-0012
+    title: Draft a short guide to Japanese terminal fonts
+    category: learning
+    status: someday
+    priority: low
+    tags: [日本語, writing]
+  - id: T-0013
+    title: Compare alternate dates for the reading group
+    category: personal
+    status: waiting
+    priority: low
+    follow_up: "2026-11-28"
+  - id: T-0014
+    title: Inventory the training sample datasets
+    category: security
+    status: scheduled
+    priority: medium
+    scheduled: "2026-11-27"
+    tags: [audit]
+  - id: T-0015
+    title: Make a reusable meeting recap template
+    category: internal
+    status: someday
+    priority: none
+    tags: [writing]
+  - id: T-0016
+    title: Share the sample slides
+    category: customer
+    account: Juniper Lab
+    status: done
+    priority: medium
+    due: "2026-11-22"
+    tags: [workshop]
+    sources: [notes/workshop.md]
+  - id: T-0017
+    title: Write a practice query for terminal metrics
+    category: learning
+    status: inbox
+    priority: none
+    tags: [practice]
+  - id: T-0018
+    title: 家の本棚を整理する
+    category: personal
+    status: scheduled
+    priority: low
+    scheduled: "2026-11-29"
+    tags: [home]
+  - id: T-0019
+    title: Send the fictional trial checklist
+    category: customer
+    account: Blue Kite Studio
+    status: done
+    priority: high
+    tags: [onboarding]
+    subtasks:
+      - title: Review the checklist
+        completed: true
+  - id: T-0020
+    title: Decide what to cover in the December demo
+    category: internal
+    status: next
+    priority: high
+    due: "2026-12-07"
+    tags: [demo, planning]
+  - id: T-0021
+    title: Read the terminal accessibility guide
+    category: learning
+    status: done
+    priority: low
+    tags: [practice]
+  - id: T-0022
+    title: Archive the draft space layout
+    category: other
+    status: someday
+    priority: none
+  - id: T-0023
+    title: Check the staging access review with the maintainer
+    category: security
+    status: done
+    priority: high
+    due: "2026-11-25"
+    follow_up: "2026-11-26"
+    tags: [audit, follow-up]
+  - id: T-0024
+    title: 東京の会場候補を比較する
+    category: customer
+    account: さくら研究所
+    status: next
+    priority: medium
+    scheduled: "2026-12-02"
+    tags: [planning, 日本語]
+  - id: T-0025
+    title: Test this new app
+    category: personal
+    account: Test
+    status: inbox
+    priority: none
+    due: null
+    scheduled: null
+    follow_up: null
+    tags: []
+    notes: ""
+    sources: []
+    subtasks: []
