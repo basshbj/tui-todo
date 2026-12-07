@@ -322,6 +322,8 @@ func (m *model) taskLine(t task.Task, w int, indent string, selected bool) strin
 	check, titleColor := m.icon("○", "[ ]"), text
 	if t.Done() {
 		check, titleColor = m.icon("✓", "[x]"), muted
+	} else if t.Status == "abandon" {
+		check, titleColor = m.icon("×", "[-]"), muted
 	}
 	priority, priorityColor := priorityMark(t.Priority)
 	prefix := indent + cursor + paint(check, titleColor) + " " + strong(priority, priorityColor) + " "

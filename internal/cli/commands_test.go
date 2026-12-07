@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/basshbj/tui-todo/internal/storage"
 	"github.com/basshbj/tui-todo/internal/task"
 )
 
@@ -83,6 +84,7 @@ tasks:
 		if err := os.WriteFile(name, []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
+
 	}
 	now := func() time.Time { return time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local) }
 	run := func(args ...string) (string, error) {
@@ -118,5 +120,63 @@ tasks:
 	}
 	if _, err := run("--file", filepath.Join(dir, "missing.yaml"), "validate"); err == nil || !strings.Contains(err.Error(), "taskflow init") {
 		t.Fatalf("--file did not take precedence over config: %v", err)
+	}
+}
+
+func TestCLIAbandonedQueries(t *testing.T) {
+	dir := t.TempDir()
+	path, config := filepath.Join(dir, "tasks.yaml"), filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(config, []byte("{}\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := storage.Init(path); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := storage.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{"next", "done", "abandon"} {
+		draft := task.New()
+		draft.Title, draft.Status, draft.Due = status+" task", status, task.Optional("2026-11-25")
+		if _, err := repo.Put(draft); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := func() time.Time { return time.Date(2026, 11, 26, 12, 0, 0, 0, time.Local) }
+	for _, tc := range []struct {
+		args []string
+		want []string
+	}{
+		{[]string{"list"}, []string{"next"}},
+		{[]string{"list", "--status", "abandon"}, []string{"abandon"}},
+		{[]string{"list", "--include-abandoned"}, []string{"next", "abandon"}},
+		{[]string{"list", "--include-completed"}, []string{"next", "done"}},
+		{[]string{"list", "--include-abandoned", "--include-completed"}, []string{"next", "done", "abandon"}},
+		{[]string{"list", "--status", "done,abandon"}, []string{"done", "abandon"}},
+		{[]string{"today"}, []string{"next"}},
+		{[]string{"overdue"}, []string{"next"}},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			var out bytes.Buffer
+			cmd := newCommand(now)
+			cmd.SetOut(&out)
+			cmd.SetArgs(append(tc.args, "--file", path, "--config", config, "--format", "json"))
+			if err := cmd.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			var tasks []task.Task
+			if err := json.Unmarshal(out.Bytes(), &tasks); err != nil {
+				t.Fatalf("invalid JSON %q: %v", out.String(), err)
+			}
+			if len(tasks) != len(tc.want) {
+				t.Fatalf("got %v, want statuses %v", tasks, tc.want)
+			}
+			for i, status := range tc.want {
+				if tasks[i].Status != status {
+					t.Fatalf("got status %q at %d, want %q", tasks[i].Status, i, status)
+				}
+			}
+		})
 	}
 }

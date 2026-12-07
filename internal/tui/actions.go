@@ -89,7 +89,7 @@ func (m *model) prioritize(t task.Task) tea.Cmd {
 }
 
 func (m *model) status(t task.Task) tea.Cmd {
-	return m.menu("Status · "+t.ID, "A completed task can reopen to any valid status.", true, pick("", t.Status, task.Statuses, func(m *model, value string) tea.Cmd {
+	return m.menu("Status · "+t.ID, "A completed or abandoned task can reopen to any valid status.", true, pick("", t.Status, task.Statuses, func(m *model, value string) tea.Cmd {
 		t.Status = value
 		if value != "scheduled" && value != "waiting" {
 			m.save(t, "Status updated")
@@ -310,6 +310,7 @@ func (m *model) filterDialog() tea.Cmd {
 		choice("Date field", f.DateField, task.DateFields...),
 		choice("Date condition", f.DateCondition, task.DateConditions...),
 		choice("Include completed where applicable", yesNo(f.IncludeDone), "no", "yes"),
+		choice("Include abandoned where applicable", yesNo(f.IncludeAbandoned), "no", "yes"),
 	}
 	return m.form("Filter tasks", "Comma-separated values: OR within a field, AND across fields. Blank means any.", false, fields,
 		func(m *model, fields []field) tea.Cmd {
@@ -332,6 +333,7 @@ func (m *model) filterDialog() tea.Cmd {
 				*dest = values
 			}
 			next.DateField, next.DateCondition, next.IncludeDone = fields[5].value(), fields[6].value(), fields[7].value() == "yes"
+			next.IncludeAbandoned = fields[8].value() == "yes"
 			m.filter = next
 			m.refreshCurrent()
 			m.dialog = nil

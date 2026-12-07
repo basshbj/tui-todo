@@ -15,7 +15,7 @@ type View struct {
 type Filter struct {
 	Statuses, Priorities, Categories, Accounts, Tags []string
 	DateField, DateCondition                         string
-	IncludeDone                                      bool
+	IncludeDone, IncludeAbandoned                    bool
 }
 
 var DateFields = []string{"any", "due", "scheduled", "follow_up"}
@@ -25,8 +25,11 @@ func Matches(t Task, view View, f Filter, query string, today time.Time) bool {
 	now := today.Format(DateLayout)
 	week := today.AddDate(0, 0, 7).Format(DateLayout)
 	dates := []*string{t.Due, t.Scheduled, t.FollowUp}
-	if t.Done() && view.Kind != "done" && (!f.IncludeDone || !slices.Contains([]string{"all", "category", "account", "tag"}, view.Kind)) {
-		return false
+	if t.Closed() && view.Kind != t.Status {
+		if !slices.Contains([]string{"all", "category", "account", "tag"}, view.Kind) ||
+			t.Done() && !f.IncludeDone || t.Status == "abandon" && !f.IncludeAbandoned {
+			return false
+		}
 	}
 	switch view.Kind {
 	case "today":
@@ -45,7 +48,7 @@ func Matches(t Task, view View, f Filter, query string, today time.Time) bool {
 		if t.Status != "next" || t.Scheduled != nil && *t.Scheduled > now {
 			return false
 		}
-	case "inbox", "waiting", "someday", "done":
+	case "inbox", "waiting", "someday", "abandon", "done":
 		if t.Status != view.Kind {
 			return false
 		}

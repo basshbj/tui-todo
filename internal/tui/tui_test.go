@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -140,6 +141,70 @@ func TestTaskKeysCreateCompleteAndReopen(t *testing.T) {
 	key(m, tea.KeySpace, " ", 0)
 	if updated, _ := m.repo.Find("T-0002"); updated.Status != "next" {
 		t.Fatal("Space did not reopen completed task to next")
+	}
+}
+
+func TestAbandonStatusPersistsAndReopens(t *testing.T) {
+	m := testModel(t)
+	m.options.ASCII = true
+	key(m, 'm', "m", 0)
+	if m.dialog == nil {
+		t.Fatal("status menu did not open")
+	}
+	index := slices.IndexFunc(m.dialog.menu, func(item menuItem) bool { return item.label == "abandon" })
+	if index < 0 {
+		t.Fatal("abandon missing from status menu")
+	}
+	for m.dialog.index < index {
+		key(m, tea.KeyDown, "", 0)
+	}
+	key(m, tea.KeyEnter, "", 0)
+	if m.dialog != nil || m.failure || len(m.rows) != 0 {
+		t.Fatalf("abandoned task not saved or still in Today: %s", m.message)
+	}
+	reloaded, err := storage.Open(m.repo.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	abandoned, ok := reloaded.Find("T-0001")
+	if !ok || abandoned.Status != "abandon" || abandoned.Done() {
+		t.Fatalf("abandoned task not persisted distinctly: %#v", abandoned)
+	}
+	for _, row := range m.nav {
+		if row.key == "abandon" && row.count != 1 ||
+			(row.key == "all" || row.key == "done" || row.view.Kind == "category") && row.count != 0 {
+			t.Fatalf("incorrect navigation count: %#v", row)
+		}
+	}
+	view := slices.IndexFunc(m.nav, func(row navRow) bool { return row.key == "abandon" })
+	if view < 0 {
+		t.Fatal("Abandoned view missing")
+	}
+	m.selectView(m.nav[view])
+	if m.currentRow().id != abandoned.ID || !strings.Contains(ansi.Strip(m.taskLine(abandoned, 62, "", false)), "[-]") {
+		t.Fatal("Abandoned view did not display task with its distinct indicator")
+	}
+	all := slices.IndexFunc(smartViews, func(row navRow) bool { return row.key == "all" })
+	m.selectView(smartViews[all])
+	key(m, 'f', "f", 0)
+	m.dialog.fields[8].choice = 1
+	key(m, 's', "", tea.ModCtrl)
+	if !m.filter.IncludeAbandoned || m.currentRow().id != abandoned.ID || !strings.Contains(describeFilter(m.filter, true), "+abandoned") {
+		t.Fatal("include-abandoned filter did not restore task to All tasks")
+	}
+	for _, row := range m.nav {
+		if (row.key == "all" || row.view.Kind == "category") && row.count != 1 {
+			t.Fatalf("filter did not update navigation count: %#v", row)
+		}
+	}
+	key(m, tea.KeySpace, " ", 0)
+	reopened, _ := m.repo.Find(abandoned.ID)
+	if reopened.Status != "next" || reopened.Notes != abandoned.Notes || !reflect.DeepEqual(reopened.Due, abandoned.Due) {
+		t.Fatalf("Space did not reopen while preserving data: %#v", reopened)
+	}
+	key(m, 'u', "u", 0)
+	if restored, _ := m.repo.Find(abandoned.ID); restored.Status != "abandon" {
+		t.Fatal("undo did not restore abandon status")
 	}
 }
 

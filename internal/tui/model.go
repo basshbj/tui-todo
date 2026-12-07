@@ -89,12 +89,13 @@ var smartViews = []navRow{
 	{key: "waiting", label: "Waiting", view: task.View{Kind: "waiting"}},
 	{key: "someday", label: "Someday", view: task.View{Kind: "someday"}},
 	{key: "all", label: "All tasks", view: task.View{Kind: "all"}},
+	{key: "abandon", label: "Abandoned", view: task.View{Kind: "abandon"}},
 	{key: "done", label: "Completed", view: task.View{Kind: "done"}},
 }
 
 func (m *model) refresh(id, navKey string) {
 	tasks := m.repo.Tasks()
-	filter := task.Filter{IncludeDone: m.filter.IncludeDone}
+	filter := task.Filter{IncludeDone: m.filter.IncludeDone, IncludeAbandoned: m.filter.IncludeAbandoned}
 	counts := map[task.View]int{}
 	for _, t := range tasks {
 		for _, row := range smartViews {
@@ -102,7 +103,7 @@ func (m *model) refresh(id, navKey string) {
 				counts[row.view]++
 			}
 		}
-		if t.Done() && !filter.IncludeDone {
+		if !task.Matches(t, task.View{Kind: "all"}, filter, "", m.today) {
 			continue
 		}
 		counts[task.View{Kind: "category", Value: t.Category}]++
@@ -511,6 +512,9 @@ func describeFilter(f task.Filter, ascii bool) string {
 	}
 	if f.IncludeDone {
 		parts = append(parts, "+completed")
+	}
+	if f.IncludeAbandoned {
+		parts = append(parts, "+abandoned")
 	}
 	separator := " · "
 	if ascii {

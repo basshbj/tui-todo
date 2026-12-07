@@ -137,6 +137,9 @@ func queryCommand(name, summary string, view task.View, file *string, now func()
 			if slices.Contains(filter.Statuses, "done") {
 				filter.IncludeDone = true
 			}
+			if slices.Contains(filter.Statuses, "abandon") {
+				filter.IncludeAbandoned = true
+			}
 			repo, err := storage.Open(*file)
 			if err != nil {
 				return err
@@ -152,6 +155,7 @@ func queryCommand(name, summary string, view task.View, file *string, now func()
 		cmd.Flags().StringArrayVar(&filter.Accounts, "account", nil, "Only these accounts (repeatable)")
 		cmd.Flags().StringArrayVar(&filter.Tags, "tag", nil, "Only these tags (repeatable)")
 		cmd.Flags().BoolVar(&filter.IncludeDone, "include-completed", false, "Include completed tasks")
+		cmd.Flags().BoolVar(&filter.IncludeAbandoned, "include-abandoned", false, "Include abandoned tasks")
 	}
 	return cmd
 }

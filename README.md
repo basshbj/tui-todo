@@ -82,8 +82,10 @@ forms, `Tab` changes fields, `←`/`→` changes a choice, `Ctrl+S` applies, and
 today or earlier. Overdue checks deadlines only. Upcoming looks at all three
 date fields for tomorrow through seven days from today, inclusive. Next
 excludes tasks explicitly scheduled in the future. Inbox, Waiting, and
-Someday match their status. All tasks excludes completed records by default;
-Completed shows only `done`. Dates are evaluated in the machine's local time.
+Someday match their status. All tasks excludes completed and abandoned records
+by default; Completed shows only `done`, and Abandoned shows only `abandon`.
+Abandoned tasks are tasks you won't do, not completed work, and never appear
+in active smart views. Dates are evaluated in the machine's local time.
 
 **Organize:** Group by category, account, selected tags, priority, status, or
 due date. Tag grouping uses the first matching tag in the CSV order you
@@ -92,13 +94,15 @@ Sort independently; the default is priority, earliest deadline (null last),
 then numeric ID. Search is case-insensitive across ID, title, account,
 category, tags, and notes within the current view. Filters use OR within a
 field and AND across fields. Include completed tasks in All, category,
-account, or tag views as needed.
+account, or tag views as needed; a separate filter includes abandoned tasks.
 
 **Edit:** New tasks only require a title; `e` edits task fields, multiline
 notes, and source references, and `b` edits or checks off subtasks without
 changing the parent status. `t` autocompletes existing tags (Right accepts a
 suggestion). `s` changes the work date, not the deadline, and keeps waiting
-tasks waiting. `Space` reopens to Next; `m` can choose another status.
+tasks waiting. `m` can choose `abandon` to keep a task you won't do without
+marking it completed. `Space` reopens completed or abandoned tasks to Next;
+`m` can choose another status.
 
 Quick add example: `Draft workshop slides #"demo notes" @"Juniper Lab" !1 due:tomorrow schedule:today`.
 Use `!1`, `!2`, `!3` for priority, `#` for tags, and `@` for accounts. Only
@@ -110,6 +114,8 @@ free-form natural-language date parser.
 
 ```text
 taskflow list --status next --account "Juniper Lab" --tag workshop
+taskflow list --status abandon
+taskflow list --include-abandoned
 taskflow list --format json
 taskflow today --format markdown
 taskflow overdue
@@ -121,6 +127,8 @@ taskflow done T-0001
 All commands accept `--file`. JSON lists are arrays, including `[]` when
 nothing matches. The TUI owns the reload action; there is no standalone
 reload command.
+`list --status abandon` shows only abandoned tasks. `--include-abandoned`
+includes them alongside active tasks; `--include-completed` remains separate.
 
 ## YAML and data safety
 
@@ -129,7 +137,7 @@ of task records. Each record has a unique `T-0001`-style `id`, a nonempty
 `title`, and a supported `category`, `status`, and `priority`:
 
 - Categories: `customer`, `internal`, `security`, `learning`, `personal`, `other`
-- Statuses: `inbox`, `next`, `scheduled`, `waiting`, `someday`, `done`
+- Statuses: `inbox`, `next`, `scheduled`, `waiting`, `someday`, `abandon`, `done`
 - Priorities: `high`, `medium`, `low`, `none`
 - Optional properties: nullable `account`, `due`, `scheduled`, `follow_up`;
   string lists `tags` and `sources`; `notes` (use `|` for multiline text);

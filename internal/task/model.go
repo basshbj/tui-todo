@@ -14,7 +14,7 @@ const DateLayout = "2006-01-02"
 
 var (
 	Categories = []string{"customer", "internal", "security", "learning", "personal", "other"}
-	Statuses   = []string{"inbox", "next", "scheduled", "waiting", "someday", "done"}
+	Statuses   = []string{"inbox", "next", "scheduled", "waiting", "someday", "abandon", "done"}
 	Priorities = []string{"high", "medium", "low", "none"}
 	idPattern  = regexp.MustCompile(`^T-[0-9]{4,}$`)
 )
@@ -79,8 +79,10 @@ func (t Task) Clone() Task {
 
 func (t Task) Done() bool { return t.Status == "done" }
 
+func (t Task) Closed() bool { return t.Done() || t.Status == "abandon" }
+
 func (t *Task) ToggleDone() {
-	if t.Done() {
+	if t.Closed() {
 		t.Status = "next"
 	} else {
 		t.Status = "done"

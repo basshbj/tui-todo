@@ -35,13 +35,51 @@ func TestSmartViews(t *testing.T) {
 	done.Due = Optional("2026-11-20")
 	high := fixture("T-0006", "inbox")
 	high.Priority = "high"
-	tasks := []Task{overdue, scheduled, waiting, future, done, high}
+	abandoned := fixture("T-0007", "abandon")
+	abandoned.Due, abandoned.Scheduled, abandoned.FollowUp = Optional("2026-11-20"), Optional("2026-11-26"), Optional("2026-11-27")
+	tasks := []Task{overdue, scheduled, waiting, future, done, high, abandoned}
 	for view, want := range map[string][]string{
 		"today": {"T-0001", "T-0002"}, "overdue": {"T-0001"}, "upcoming": {"T-0003"},
 		"next": {"T-0001"}, "waiting": {"T-0003"}, "done": {"T-0005"}, "inbox": {"T-0006"},
+		"abandon": {"T-0007"}, "someday": {},
+		"all": {"T-0006", "T-0001", "T-0002", "T-0003", "T-0004"},
 	} {
 		if got := ids(Query(tasks, View{Kind: view}, Filter{}, "", Sort{}, today)); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: got %v, want %v", view, got, want)
+		}
+	}
+}
+
+func TestClosedTaskFilters(t *testing.T) {
+	today := time.Date(2026, 11, 26, 0, 0, 0, 0, time.Local)
+	tasks := []Task{fixture("T-0001", "next"), fixture("T-0002", "done"), fixture("T-0003", "abandon")}
+	for i := range tasks {
+		tasks[i].Account, tasks[i].Tags = Optional("Example Lab"), []string{"demo"}
+	}
+	for _, view := range []View{{Kind: "all"}, {Kind: "category", Value: "other"}, {Kind: "account", Value: "Example Lab"}, {Kind: "tag", Value: "demo"}} {
+		for _, tc := range []struct {
+			name   string
+			filter Filter
+			want   []string
+		}{
+			{"active", Filter{}, []string{"T-0001"}},
+			{"completed", Filter{IncludeDone: true}, []string{"T-0001", "T-0002"}},
+			{"abandoned", Filter{IncludeAbandoned: true}, []string{"T-0001", "T-0003"}},
+			{"both", Filter{IncludeDone: true, IncludeAbandoned: true}, []string{"T-0001", "T-0002", "T-0003"}},
+			{"only abandoned", Filter{IncludeAbandoned: true, Statuses: []string{"abandon"}}, []string{"T-0003"}},
+		} {
+			t.Run(view.Kind+"/"+tc.name, func(t *testing.T) {
+				if got := ids(Query(tasks, view, tc.filter, "", Sort{}, today)); !reflect.DeepEqual(got, tc.want) {
+					t.Fatalf("got %v, want %v", got, tc.want)
+				}
+			})
+		}
+	}
+	abandoned := tasks[2]
+	abandoned.Due, abandoned.Scheduled, abandoned.FollowUp = Optional("2026-11-25"), Optional("2026-11-26"), Optional("2026-11-27")
+	for _, view := range []string{"today", "overdue", "upcoming", "next", "inbox", "waiting", "someday", "done"} {
+		if Matches(abandoned, View{Kind: view}, Filter{IncludeDone: true, IncludeAbandoned: true}, "", today) {
+			t.Errorf("abandoned task matched %s even with inclusion filters", view)
 		}
 	}
 }
@@ -80,6 +118,7 @@ func TestTaskMutations(t *testing.T) {
 	if a.Done() {
 		t.Fatal("completed subtasks changed parent status")
 	}
+
 	a.Schedule(Optional("2026-11-27"))
 	if a.Status != "scheduled" || Value(a.Due) != "2026-12-01" {
 		t.Fatalf("schedule changed deadline or missed status: %#v", a)
@@ -100,5 +139,33 @@ func TestTaskMutations(t *testing.T) {
 	a.ToggleDone()
 	if a.Status != "next" {
 		t.Fatal("not reopened")
+	}
+}
+
+func TestAbandonedTaskMutations(t *testing.T) {
+	a := fixture("T-0001", "abandon")
+	a.Due = Optional("2026-12-01")
+	a.Subtasks = []Subtask{{Title: "Draft", Completed: true}}
+	if err := a.Validate(); err != nil {
+		t.Fatalf("abandon status rejected: %v", err)
+	}
+	if a.Done() {
+		t.Fatal("abandoned task counted as completed")
+	}
+	a.Schedule(Optional("2026-11-27"))
+	if a.Status != "abandon" {
+		t.Fatal("scheduling reopened abandoned task")
+	}
+	a.Schedule(nil)
+	if a.Status != "abandon" {
+		t.Fatal("clearing schedule reopened abandoned task")
+	}
+	a.ToggleDone()
+	if a.Status != "next" || Value(a.Due) != "2026-12-01" || !a.Subtasks[0].Completed {
+		t.Fatalf("reopening lost task data or failed: %#v", a)
+	}
+	a.ToggleDone()
+	if !a.Done() {
+		t.Fatal("reopened task could not be completed")
 	}
 }
